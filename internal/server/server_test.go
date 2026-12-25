@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/jorgejr568/wheregoes/internal/clients"
 	"github.com/jorgejr568/wheregoes/internal/dto"
 	"github.com/jorgejr568/wheregoes/internal/services"
 	"github.com/labstack/echo/v4"
@@ -558,7 +559,51 @@ func TestHealthEndpoint_Integration(t *testing.T) {
 	}
 }
 
+func allowNonPublicFetches(t *testing.T) {
+	original := newFetcherClient
+	newFetcherClient = clients.NewHttpFetcherClient
+	t.Cleanup(func() { newFetcherClient = original })
+}
+
+func TestTracksEndpoint_RefusesNonPublicAddress(t *testing.T) {
+	reached := false
+	internalServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reached = true
+	}))
+	defer internalServer.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	listener, _, err := StartServerWithConfig(ctx, "0", []string{"*"})
+	if err != nil {
+		t.Fatalf("Failed to start server: %v", err)
+	}
+	defer listener.Close()
+
+	body, err := json.Marshal(dto.TrackRequest{Url: internalServer.URL})
+	if err != nil {
+		t.Fatalf("Failed to marshal request: %v", err)
+	}
+
+	url := fmt.Sprintf("http://localhost:%d/tracks", listener.Addr().(*net.TCPAddr).Port)
+	resp, err := http.Post(url, "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("POST request failed: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Errorf("Expected status 500, got %d", resp.StatusCode)
+	}
+	if reached {
+		t.Error("Expected the internal server not to be reached")
+	}
+}
+
 func TestTracksEndpoint_Integration_Success(t *testing.T) {
+	allowNonPublicFetches(t)
+
 	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Location", "http://example.com/final")
 		w.WriteHeader(http.StatusOK)
@@ -633,6 +678,8 @@ func TestTracksEndpoint_Integration_InvalidJSON(t *testing.T) {
 }
 
 func TestWebSocketEndpoint_Integration(t *testing.T) {
+	allowNonPublicFetches(t)
+
 	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -739,6 +786,8 @@ func TestWebSocketEndpoint_Integration_CloseHandling(t *testing.T) {
 }
 
 func TestTracksEndpoint_CircularRedirection(t *testing.T) {
+	allowNonPublicFetches(t)
+
 	// Create a server that redirects to itself
 	var serverURL string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

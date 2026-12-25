@@ -19,6 +19,8 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 )
 
+var newFetcherClient = clients.NewPublicHttpFetcherClient
+
 func checkOrigin(origins []string) func(*http.Request) bool {
 	return func(r *http.Request) bool {
 		for _, origin := range origins {
@@ -59,7 +61,7 @@ func StartServerWithConfig(ctx context.Context, port string, origins []string) (
 		}
 	}()
 
-	service := services.NewTrackerService(clients.NewHttpFetcherClient())
+	service := services.NewTrackerService(newFetcherClient())
 
 	echoServer.Use(middleware.Logger())
 	echoServer.Use(middleware.Recover())
