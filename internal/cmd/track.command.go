@@ -28,7 +28,7 @@ func track() *cobra.Command {
 		},
 		Run: func(cmd *cobra.Command, args []string) {
 			service := services.NewTrackerService(
-				clients.NewHttpFetcherClient(),
+				clients.NewPublicHttpFetcherClient(),
 			)
 
 			trackerCh := service.TrackChannel(cmd.Context(), args[0])
@@ -46,7 +46,7 @@ func track() *cobra.Command {
 
 				fmt.Print(
 					color.Yellow(
-						fmt.Sprintf("%d ....... %s (%d, %s)\n", i+1, checkpoint.Url, checkpoint.Status, checkpoint.Latency),
+						fmt.Sprintf("%d. %s (%d, %s)\n", i+1, checkpoint.Url, checkpoint.Status, checkpoint.Latency),
 					),
 				)
 				i++

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
+	"strings"
 	"testing"
 	"time"
 )
@@ -179,5 +181,49 @@ func TestHttpFetcherClient_RedirectNotFollowed(t *testing.T) {
 
 	if response.StatusCode != http.StatusFound {
 		t.Errorf("expected status code %d, got %d", http.StatusFound, response.StatusCode)
+	}
+}
+
+func TestPublicHttpFetcherClient_RefusesLoopback(t *testing.T) {
+	reached := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reached = true
+	}))
+	defer server.Close()
+
+	_, err := NewPublicHttpFetcherClient().Fetch(context.Background(), server.URL)
+	if err == nil || !strings.Contains(err.Error(), "non-public address") {
+		t.Errorf("expected non-public address error, got %v", err)
+	}
+	if reached {
+		t.Errorf("expected the server not to be reached")
+	}
+}
+
+func TestIsPublicAddr(t *testing.T) {
+	tests := map[string]bool{
+		"1.1.1.1":              true,
+		"172.32.0.1":           true,
+		"2606:4700:4700::1111": true,
+		"0.0.0.0":              false,
+		"10.0.0.1":             false,
+		"100.64.0.1":           false,
+		"127.0.0.1":            false,
+		"169.254.169.254":      false,
+		"172.18.0.2":           false,
+		"192.168.1.1":          false,
+		"255.255.255.255":      false,
+		"::":                   false,
+		"::1":                  false,
+		"::ffff:10.0.0.1":      false,
+		"64:ff9b::a00:1":       false,
+		"fd00::1":              false,
+		"fe80::1":              false,
+	}
+
+	for addr, want := range tests {
+		if got := isPublicAddr(netip.MustParseAddr(addr)); got != want {
+			t.Errorf("isPublicAddr(%s) = %v, want %v", addr, got, want)
+		}
 	}
 }
