@@ -19,7 +19,16 @@ wheregoes https://maps.google.com
 # 3. https://www.google.com/maps (200, 101.5991ms)
 ```
 
-Only public addresses are tracked. URLs that resolve to localhost or a private network are refused, in both the CLI and server mode. Proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`) are ignored.
+#### Works with local URLs too:
+
+```shell
+wheregoes http://localhost:8080
+
+# Output:
+# 1. http://localhost:8080 (200, 1.2ms)
+```
+
+Set `DISABLE_LOCAL=true` to refuse URLs that resolve to localhost or a private network.
 
 ### Server Mode
 
@@ -30,6 +39,10 @@ wheregoes serve
 ```
 
 This starts an HTTP server on port 8080 with REST API and WebSocket support for real-time URL tracking.
+
+The server refuses URLs that resolve to localhost or a private network. Set `DISABLE_LOCAL=false` to allow them, but only if everyone who can reach the server is trusted.
+
+Proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`) are ignored while local URLs are refused.
 
 ## Development
 

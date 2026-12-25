@@ -19,8 +19,6 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 )
 
-var newFetcherClient = clients.NewPublicHttpFetcherClient
-
 func checkOrigin(origins []string) func(*http.Request) bool {
 	return func(r *http.Request) bool {
 		for _, origin := range origins {
@@ -45,6 +43,11 @@ func Serve(ctx context.Context, port string) error {
 
 // StartServerWithConfig starts a server and returns the listener so tests can get the actual port
 func StartServerWithConfig(ctx context.Context, port string, origins []string) (net.Listener, *echo.Echo, error) {
+	fetcher, err := clients.NewFetcherClientFromEnv(true)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	upgrader := websocket.Upgrader{
 		CheckOrigin: checkOrigin(origins),
 	}
@@ -61,7 +64,7 @@ func StartServerWithConfig(ctx context.Context, port string, origins []string) (
 		}
 	}()
 
-	service := services.NewTrackerService(newFetcherClient())
+	service := services.NewTrackerService(fetcher)
 
 	echoServer.Use(middleware.Logger())
 	echoServer.Use(middleware.Recover())

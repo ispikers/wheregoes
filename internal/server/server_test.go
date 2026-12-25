@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/jorgejr568/wheregoes/internal/clients"
 	"github.com/jorgejr568/wheregoes/internal/dto"
 	"github.com/jorgejr568/wheregoes/internal/services"
 	"github.com/labstack/echo/v4"
@@ -559,13 +558,9 @@ func TestHealthEndpoint_Integration(t *testing.T) {
 	}
 }
 
-func allowNonPublicFetches(t *testing.T) {
-	original := newFetcherClient
-	newFetcherClient = clients.NewHttpFetcherClient
-	t.Cleanup(func() { newFetcherClient = original })
-}
-
 func TestTracksEndpoint_RefusesNonPublicAddress(t *testing.T) {
+	t.Setenv("DISABLE_LOCAL", "")
+
 	reached := false
 	internalServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reached = true
@@ -602,7 +597,7 @@ func TestTracksEndpoint_RefusesNonPublicAddress(t *testing.T) {
 }
 
 func TestTracksEndpoint_Integration_Success(t *testing.T) {
-	allowNonPublicFetches(t)
+	t.Setenv("DISABLE_LOCAL", "false")
 
 	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Location", "http://example.com/final")
@@ -678,7 +673,7 @@ func TestTracksEndpoint_Integration_InvalidJSON(t *testing.T) {
 }
 
 func TestWebSocketEndpoint_Integration(t *testing.T) {
-	allowNonPublicFetches(t)
+	t.Setenv("DISABLE_LOCAL", "false")
 
 	mockServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -786,7 +781,7 @@ func TestWebSocketEndpoint_Integration_CloseHandling(t *testing.T) {
 }
 
 func TestTracksEndpoint_CircularRedirection(t *testing.T) {
-	allowNonPublicFetches(t)
+	t.Setenv("DISABLE_LOCAL", "false")
 
 	// Create a server that redirects to itself
 	var serverURL string

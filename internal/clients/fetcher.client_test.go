@@ -227,3 +227,36 @@ func TestIsPublicAddr(t *testing.T) {
 		}
 	}
 }
+
+func TestNewFetcherClientFromEnv(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer server.Close()
+
+	tests := []struct {
+		env                   string
+		disableLocalByDefault bool
+		wantLocalAllowed      bool
+	}{
+		{"", false, true},
+		{"", true, false},
+		{"true", false, false},
+		{"false", true, true},
+	}
+
+	for _, tt := range tests {
+		t.Setenv("DISABLE_LOCAL", tt.env)
+		client, err := NewFetcherClientFromEnv(tt.disableLocalByDefault)
+		if err != nil {
+			t.Fatalf("DISABLE_LOCAL=%q: unexpected error: %v", tt.env, err)
+		}
+		_, err = client.Fetch(context.Background(), server.URL)
+		if allowed := err == nil; allowed != tt.wantLocalAllowed {
+			t.Errorf("DISABLE_LOCAL=%q, default %v: local allowed = %v, want %v", tt.env, tt.disableLocalByDefault, allowed, tt.wantLocalAllowed)
+		}
+	}
+
+	t.Setenv("DISABLE_LOCAL", "ture")
+	if _, err := NewFetcherClientFromEnv(false); err == nil {
+		t.Error("expected an error for an invalid DISABLE_LOCAL value")
+	}
+}

@@ -27,9 +27,11 @@ func track() *cobra.Command {
 			return nil
 		},
 		Run: func(cmd *cobra.Command, args []string) {
-			service := services.NewTrackerService(
-				clients.NewPublicHttpFetcherClient(),
-			)
+			fetcher, err := clients.NewFetcherClientFromEnv(false)
+			if err != nil {
+				log.Fatal(err)
+			}
+			service := services.NewTrackerService(fetcher)
 
 			trackerCh := service.TrackChannel(cmd.Context(), args[0])
 			i := 0

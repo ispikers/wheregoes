@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -104,4 +106,19 @@ func NewPublicHttpFetcherClient() FetcherClient {
 			},
 		},
 	}
+}
+
+func NewFetcherClientFromEnv(disableLocalByDefault bool) (FetcherClient, error) {
+	disableLocal := disableLocalByDefault
+	if value := os.Getenv("DISABLE_LOCAL"); value != "" {
+		var err error
+		if disableLocal, err = strconv.ParseBool(value); err != nil {
+			return nil, fmt.Errorf("invalid DISABLE_LOCAL value %q: use true or false", value)
+		}
+	}
+
+	if disableLocal {
+		return NewPublicHttpFetcherClient(), nil
+	}
+	return NewHttpFetcherClient(), nil
 }
