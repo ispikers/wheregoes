@@ -14,27 +14,12 @@ go install github.com/jorgejr568/wheregoes@latest
 wheregoes https://maps.google.com
 
 # Output:
-# ❯ wheregoes https://maps.google.com
-# URL: https://www.google.com/maps
-# Final URL: https://www.google.com/maps
-#
-# 1 ....... https://maps.google.com (302)
-# 2 ....... https://maps.google.com/maps (302)
-# 3 ....... https://www.google.com/maps (200)
+# 1. https://maps.google.com (302, 87.0223ms)
+# 2. https://maps.google.com/maps (302, 163.3216ms)
+# 3. https://www.google.com/maps (200, 101.5991ms)
 ```
 
-#### Works with local URLs too:
-
-```shell
-wheregoes http://localhost:8080
-
-# Output:
-# ❯ wheregoes http://localhost:8080
-# URL: http://localhost:8080
-# Final URL: http://localhost:8080
-#
-# 1 ....... http://localhost:8080 (200)
-```
+Only public addresses are tracked. URLs that resolve to localhost or a private network are refused, in both the CLI and server mode. Proxy settings (`HTTP_PROXY`, `HTTPS_PROXY`) are ignored.
 
 ### Server Mode
 
